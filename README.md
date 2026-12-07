@@ -42,7 +42,6 @@ Evaluate the model on the test data and calculate accuracy.
 Display the test accuracy, confusion matrix, and classification report.
 
 
-
 ### Name : Titus Ratna Kumar Karivella 
 ### Register number : 212224230292
 ```python
@@ -179,11 +178,3 @@ print(f'Actual class for sample input: {iris.target_names[y_test[5].item()]}')
 
 ## RESULT
 Thus, a neural network classification model was successfully developed and trained using PyTorch
-
-
-
-
-
-
-## PROGRAM
-

@@ -7,92 +7,98 @@ To develop a neural network classification model for the given dataset.
 The Iris dataset consists of 150 samples from three species of iris flowers (Iris setosa, Iris versicolor, and Iris virginica). Each sample has four features: sepal length, sepal width, petal length, and petal width. The goal is to build a neural network model that can classify a given iris flower into one of these three species based on the provided features.
 
 ## Neural Network Model
-Include the neural network model diagram.
+
+<img width="1047" height="405" alt="Screenshot 2026-10-28 113626" src="https://github.com/user-attachments/assets/538a40f1-4d62-4f6c-9f75-48c4f46a8e53" />
+
 
 ## DESIGN STEPS
-### STEP 1: Import Libraries – Import PyTorch, NumPy, and Scikit-learn libraries.
+### STEP 1: 
 
-Write your own steps
+Load the Iris dataset using a suitable library.
 
-### STEP 2: Load Dataset – Load the Iris dataset containing four features and three flower species.
+### STEP 2: 
 
+Preprocess the data by handling missing values and normalizing features.
 
+### STEP 3:
 
-### STEP 3: Preprocess Data – Split the dataset into training and testing sets and normalize the features.
-
-
-
-### STEP 4: Build Model – Create a neural network with two hidden layers using ReLU activation and three output neurons.
+Split the dataset into training and testing sets.
 
 
+### STEP 4: 
 
-### STEP 5: Train Model – Train the model using CrossEntropyLoss and the Adam optimizer for 100 epochs.
-
-
-
-### STEP 6: 1. Evaluate Model – Predict the flower species and calculate the model's test accuracy.
+Train a classification model using the training data.
 
 
+### STEP 5: 
+
+Evaluate the model on the test data and calculate accuracy.
 
 
 
-## PROGRAM
 
-### Name:Titus Ratna Kumar Karivella
+### STEP 6:  
 
-### Register Number: 212224230292
+Display the test accuracy, confusion matrix, and classification report.
 
+
+
+### Name : Titus Ratna Kumar Karivella 
+### Register number : 212224230292
 ```python
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 import torch.optim as optim
-from sklearn.datasets import load_iris
+import torch.nn.functional as F
+import pandas as pd
+import numpy as np
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import confusion_matrix, classification_report
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 from torch.utils.data import TensorDataset, DataLoader
+import seaborn as sns
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
 
-# 1. Load Dataset
 iris = load_iris()
-X, y = iris.data, iris.target
-print("Dataset Information")
-print("Shape:", X.shape)
-print("Features:", iris.feature_names)
-print("Classes:", iris.target_names)
-print("Samples:", len(X))
+X = iris.data
+y = iris.target
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
+df = pd.DataFrame(X, columns=iris.feature_names)
+df['target'] = y
+
+print("First 5 rows of dataset: \n", df.head())
+print("\nLast 5 rows of dataset:\n", df.tail())
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
 
 X_train = torch.tensor(X_train, dtype=torch.float32)
 X_test = torch.tensor(X_test, dtype=torch.float32)
 y_train = torch.tensor(y_train, dtype=torch.long)
 y_test = torch.tensor(y_test, dtype=torch.long)
 
-train_loader = DataLoader(
-    TensorDataset(X_train, y_train), batch_size=16, shuffle=True
-)
+train_dataset = TensorDataset(X_train, y_train)
+test_dataset = TensorDataset(X_test, y_test)
 
-# 2. Define Model
+train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True)
+test_loader = DataLoader(test_dataset, batch_size=16, shuffle=False)
+
 class IrisClassifier(nn.Module):
-    def __init__(self, input_size):
+    def __init__(self, input_size, h1, h2, output_size):
         super(IrisClassifier, self).__init__()
-        self.fc1 = nn.Linear(input_size, 16)
-        self.fc2 = nn.Linear(16, 8)
-        self.fc3 = nn.Linear(8, 3)
+        self.fc1 = nn.Linear(input_size, h1)
+        self.fc2 = nn.Linear(h1, h2)
+        self.fc3 = nn.Linear(h2, output_size)
 
     def forward(self, x):
         x = F.relu(self.fc1(x))
         x = F.relu(self.fc2(x))
         return self.fc3(x)
 
-# 3. Initialize Model
-model = IrisClassifier(X_train.shape[1])
-criterion = nn.CrossEntropyLoss()
-optimizer = optim.Adam(model.parameters(), lr=0.01)
-
-# 4. Train Model
 def train_model(model, train_loader, criterion, optimizer, epochs):
     for epoch in range(epochs):
         model.train()
@@ -102,74 +108,82 @@ def train_model(model, train_loader, criterion, optimizer, epochs):
             loss = criterion(outputs, y_batch)
             loss.backward()
             optimizer.step()
-
         if (epoch + 1) % 10 == 0:
-            print(f"Epoch [{epoch+1}/{epochs}], Loss: {loss.item():.4f}")
+            print(f'Epoch [{epoch + 1}/{epochs}], Loss: {loss.item():.4f}')
 
-train_model(model, train_loader, criterion, optimizer, 100)
+input_size = X_train.shape[1]
+output_size = len(iris.target_names)
+h1 = 10
+h2 = 11
 
-# 5. Evaluate Model
+model = IrisClassifier(input_size=input_size, h1=h1, h2=h2, output_size=output_size)
+criterion = nn.CrossEntropyLoss()
+optimizer = optim.Adam(model.parameters(), lr=0.01)
+
+epochs = 100
+train_model(model, train_loader, criterion, optimizer, epochs)
+
 model.eval()
-with torch.no_grad():
-    outputs = model(X_test)
-    predicted = outputs.argmax(dim=1)
-    accuracy = (predicted == y_test).float().mean()
-
-print("\nTest Accuracy:", round(accuracy.item() * 100, 2), "%")
-
-# 6. Confusion Matrix
-print("\nConfusion Matrix:")
-print(confusion_matrix(y_test.numpy(), predicted.numpy()))
-
-# 7. Classification Report
-print("\nClassification Report:")
-print(classification_report(
-    y_test.numpy(), predicted.numpy(),
-    target_names=iris.target_names,
-    zero_division=0
-))
-
-# 8. New Sample Prediction
-# Features: sepal length, sepal width, petal length, petal width
-new_sample = torch.tensor([[5.1, 3.5, 1.4, 0.2]], dtype=torch.float32)
+predictions, actuals = [], []
 
 with torch.no_grad():
-    output = model(new_sample)
-    prediction = output.argmax(dim=1).item()
+    for X_batch, y_batch in test_loader:
+        outputs = model(X_batch)
+        _, predicted = torch.max(outputs, 1)
+        predictions.extend(predicted.numpy())
+        actuals.extend(y_batch.numpy())
 
-print("\nNew Sample:", new_sample.tolist()[0])
-print("Predicted Iris Species:", iris.target_names[prediction])
+accuracy = accuracy_score(actuals, predictions)
+conf_matrix = confusion_matrix(actuals, predictions)
+class_report = classification_report(actuals, predictions, target_names=iris.target_names)
+
+
+print(f'Test Accuracy: {accuracy:.2f}%\n')
+print("Classification Report:\n", class_report)
+print("\nConfusion Matrix:\n", conf_matrix)
+plt.figure(figsize=(6, 5))
+sns.heatmap(conf_matrix, annot=True, cmap='Blues', xticklabels=iris.target_names, yticklabels=iris.target_names, fmt='g')
+plt.xlabel("Predicted Labels")
+plt.ylabel("True Labels")
+plt.title("Confusion Matrix")
+plt.show()
+sample_input = X_test[5].unsqueeze(0)
+with torch.no_grad():
+    output = model(sample_input)
+    predicted_class_index = torch.argmax(output[0]).item()
+    predicted_class_label = iris.target_names[predicted_class_index]
+
+print(f'Predicted class for sample input: {predicted_class_label}')
+print(f'Actual class for sample input: {iris.target_names[y_test[5].item()]}')
 
 ```
 
 ### Dataset Information
-Include screenshot of the dataset.
 
-<img width="758" height="82" alt="image" src="https://github.com/user-attachments/assets/fdc7c30b-1ab6-490e-a04b-a6f17daa9bb3" />
+<img width="866" height="627" alt="image" src="https://github.com/user-attachments/assets/7d87fb3c-c7d6-4f55-868a-955067dd14ac" />
 
 
 ### OUTPUT
 
-<img width="287" height="166" alt="image" src="https://github.com/user-attachments/assets/70fa97f3-097b-4e7a-be38-ba49f50a4419" />
-
-
 ## Confusion Matrix
 
-Include confusion matrix here
+<img width="656" height="592" alt="image" src="https://github.com/user-attachments/assets/6aa68a77-8ddd-4216-827c-095939cc9087" />
 
-<img width="183" height="72" alt="image" src="https://github.com/user-attachments/assets/6e099d9d-c62f-4dc7-a1f6-3422f01a5e3a" />
 
 ## Classification Report
-Include classification report here
 
-<img width="502" height="196" alt="image" src="https://github.com/user-attachments/assets/16fe94e0-a119-4294-bf10-2d69450c4d2f" />
+<img width="550" height="227" alt="image" src="https://github.com/user-attachments/assets/59f1b7fd-5a9f-40bc-bfba-4ee54944f4de" />
 
 
-### New Sample Data Prediction
-Include your sample input and output here
-
-<img width="687" height="35" alt="image" src="https://github.com/user-attachments/assets/0c332e06-07f3-4e6b-ace2-f890fd33f89e" />
-
+/>
 
 ## RESULT
-Include your result here
+Thus, a neural network classification model was successfully developed and trained using PyTorch
+
+
+
+
+
+
+## PROGRAM
+
